@@ -135,6 +135,27 @@ func (t *Test) Purge() bool {
 	return t.passStep()
 }
 
+// RunStep runs a single named test step and returns true if it passed. Step names match the
+// canonical e2econfig.Step* constants used in configured flows.
+func (t *Test) RunStep(name string) bool {
+	switch name {
+	case e2econfig.StepDeploy:
+		return t.Deploy()
+	case e2econfig.StepProtect:
+		return t.Protect()
+	case e2econfig.StepUnprotect:
+		return t.Unprotect()
+	case e2econfig.StepUndeploy:
+		return t.Undeploy()
+	case e2econfig.StepFailover:
+		return t.Failover()
+	case e2econfig.StepRelocate:
+		return t.Relocate()
+	default:
+		panic(fmt.Sprintf("unknown step %q", name))
+	}
+}
+
 func (t *Test) startStep(name string) {
 	step := &report.Step{Name: name}
 	t.stepStarted = time.Now()

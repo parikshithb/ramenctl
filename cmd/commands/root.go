@@ -29,6 +29,9 @@ var (
 	// interactive controls interactive features like opening a browser. When not set by the user,
 	// defaults to true if stdout is a terminal.
 	interactive bool
+
+	// flowName is the name of the configured test flow to run. Used by the test run command.
+	flowName string
 )
 
 var RootCmd = &cobra.Command{
@@ -60,6 +63,11 @@ func addOutputFlags(c *cobra.Command) {
 	const name = "output"
 	c.PersistentFlags().StringVarP(&outputDir, name, "o", "", "output directory")
 	_ = c.MarkPersistentFlagRequired(name)
+}
+
+func addFlowFlag(c *cobra.Command) {
+	c.PersistentFlags().
+		StringVar(&flowName, "flow", "", "name of the configured flow to run (default: full flow)")
 }
 
 func addDRPCFlags(c *cobra.Command) {

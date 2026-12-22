@@ -21,9 +21,12 @@ var TestRunCmd = &cobra.Command{
 	Use:   "run",
 	Short: "Run disaster recovery flow",
 	Run: func(c *cobra.Command, args []string) {
-		if err := test.Run(command.Options{
-			ConfigFile: configFile,
-			OutputDir:  outputDir,
+		if err := test.Run(test.RunOptions{
+			Options: command.Options{
+				ConfigFile: configFile,
+				OutputDir:  outputDir,
+			},
+			Flow: flowName,
 		}); err != nil {
 			os.Exit(1)
 		}
@@ -45,5 +48,6 @@ var TestCleanCmd = &cobra.Command{
 
 func init() {
 	addOutputFlags(TestCmd)
+	addFlowFlag(TestRunCmd)
 	TestCmd.AddCommand(TestRunCmd, TestCleanCmd)
 }

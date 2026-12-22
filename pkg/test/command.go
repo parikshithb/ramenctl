@@ -52,6 +52,9 @@ type Command struct {
 	// Deployers maps deployer name to deployer
 	deployers map[string]e2econfig.Deployer
 
+	// flow is the named sequence of steps to run for every test.
+	flow e2econfig.Flow
+
 	// tests to run or clean.
 	tests []*Test
 
@@ -69,6 +72,38 @@ var _ types.Context = &Command{}
 // flowFunc runs a test flow on with a test. The test logs progress messages and marked as failed if
 // the flow failed.
 type flowFunc func(t *Test)
+
+// defaultFlow runs the full deploy/protect/failover/relocate/unprotect/undeploy sequence, used when
+// no flow name was specified on the command line.
+var defaultFlow = e2econfig.Flow{
+	Name: "full",
+	Steps: []string{
+		e2econfig.StepDeploy,
+		e2econfig.StepProtect,
+		e2econfig.StepFailover,
+		e2econfig.StepRelocate,
+		e2econfig.StepUnprotect,
+		e2econfig.StepUndeploy,
+	},
+}
+
+// resolveFlow returns the named flow from the config, or defaultFlow if name is empty.
+func resolveFlow(cfg *e2econfig.Config, name string) (e2econfig.Flow, error) {
+	if name == "" {
+		return defaultFlow, nil
+	}
+
+	flow, ok := e2econfig.FlowsMap(cfg)[name]
+	if !ok {
+		names := make([]string, 0, len(cfg.Flows))
+		for _, f := range cfg.Flows {
+			names = append(names, f.Name)
+		}
+		return e2econfig.Flow{}, fmt.Errorf("unknown flow %q (available %q)", name, names)
+	}
+
+	return flow, nil
+}
 
 // ramenContext adapts the test Command to satisfy ramen.Context since
 // the Command's Config() returns *e2econfig.Config, not *config.Config.
@@ -93,17 +128,25 @@ func (r *ramenContext) OutputReader(cluster string) gathering.OutputReader {
 	return r.cmd.OutputReader(cluster)
 }
 
-// newCommand return a new test command.
+// newCommand return a new test command running the named flow, or the default full flow if
+// flowName is empty.
 func newCommand(
 	cmd *command.Command,
 	cfg *e2econfig.Config,
 	backend testing.Testing,
-) *Command {
+	flowName string,
+) (*Command, error) {
+	flow, err := resolveFlow(cfg, flowName)
+	if err != nil {
+		return nil, err
+	}
+
 	testCmd := &Command{
 		command:   cmd,
 		config:    cfg,
 		context:   cmd.Context(),
 		backend:   backend,
+		flow:      flow,
 		pvcSpecs:  e2econfig.PVCSpecsMap(cfg),
 		deployers: e2econfig.DeployersMap(cfg),
 		report:    newReport(cmd.Name(), cfg),
@@ -114,7 +157,7 @@ func newCommand(
 		testCmd.tests = append(testCmd.tests, test)
 	}
 
-	return testCmd
+	return testCmd, nil
 }
 
 // Run a test flow and return an error if one or more tests failed. When completed you need to call
@@ -425,22 +468,11 @@ func (c *Command) runFlowFunc(f flowFunc) bool {
 }
 
 func (c *Command) runFlow(test *Test) {
-	if !test.Deploy() {
-		return
+	for _, step := range c.flow.Steps {
+		if !test.RunStep(step) {
+			return
+		}
 	}
-	if !test.Protect() {
-		return
-	}
-	if !test.Failover() {
-		return
-	}
-	if !test.Relocate() {
-		return
-	}
-	if !test.Unprotect() {
-		return
-	}
-	test.Undeploy()
 }
 
 func (c *Command) cleanFlow(test *Test) {

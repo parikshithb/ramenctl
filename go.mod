@@ -9,6 +9,10 @@ go 1.26.0
 // Recommended version: latest go release.
 toolchain go1.27.2
 
+// TODO: remove once the Flow schema change lands upstream in RamenDR/ramen and the
+// e2e dependency below is bumped to a commit that includes it.
+replace github.com/ramendr/ramen/e2e => ../ramen/e2e
+
 require (
 	github.com/aws/aws-sdk-go-v2 v1.51.1
 	github.com/aws/aws-sdk-go-v2/config v1.33.30

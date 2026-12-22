@@ -9,19 +9,30 @@ import (
 	"github.com/ramendr/ramenctl/pkg/testing"
 )
 
-func Run(opts command.Options) error {
+// RunOptions are the options for the test run command.
+type RunOptions struct {
+	command.Options
+
+	// Flow is the name of the configured flow to run. If empty, the default full flow is used.
+	Flow string
+}
+
+func Run(opts RunOptions) error {
 	cfg, err := readConfig(opts.ConfigFile)
 	if err != nil {
 		return console.Failed(err)
 	}
 
-	cmd, err := command.New("test-run", cfg.Clusters, opts)
+	cmd, err := command.New("test-run", cfg.Clusters, opts.Options)
 	if err != nil {
 		return console.Failed(err)
 	}
 	defer cmd.Close()
 
-	test := newCommand(cmd, cfg, testing.Backend{})
+	test, err := newCommand(cmd, cfg, testing.Backend{}, opts.Flow)
+	if err != nil {
+		return console.Failed(err)
+	}
 	if err := test.Run(); err != nil {
 		return console.Failed(err)
 	}

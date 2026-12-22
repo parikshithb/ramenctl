@@ -97,3 +97,17 @@ tests:
 - workload: deploy
   deployer: appset
   pvcSpec: rbd
+
+## Test flows.
+# - Select a flow with "ramenctl test run --flow <name>".
+# - If no flow is selected, the default full flow runs: deploy, protect,
+#   failover, relocate, unprotect, undeploy.
+# - Available steps: deploy, protect, unprotect, undeploy, failover, relocate.
+# - A flow must use a pvcSpec backed by VolSync (e.g. "cephfs" above) to
+#   exercise cross-cluster connectivity; a mirrored pvcSpec (e.g. "rbd")
+#   replicates at the storage layer and never touches cross-cluster
+#   networking, so a flow testing connectivity will pass even if it is
+#   broken.
+flows:
+- name: connectivity # name not final, see RHSTOR-7312
+  steps: [deploy, protect, unprotect, undeploy]

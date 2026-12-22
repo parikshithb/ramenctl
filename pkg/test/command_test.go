@@ -570,7 +570,11 @@ func testCommand(t *testing.T, name string, backend rtesting.Testing) *Command {
 	t.Cleanup(func() {
 		cmd.Close()
 	})
-	return newCommand(cmd, testConfig, backend)
+	c, err := newCommand(cmd, testConfig, backend, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
 }
 
 func checkReport(t *testing.T, r *Report, status report.Status, summary report.Summary) {

@@ -21,7 +21,10 @@ func Clean(opts command.Options) error {
 	}
 	defer cmd.Close()
 
-	test := newCommand(cmd, cfg, testing.Backend{})
+	test, err := newCommand(cmd, cfg, testing.Backend{}, "")
+	if err != nil {
+		return console.Failed(err)
+	}
 	if err := test.Clean(); err != nil {
 		return console.Failed(err)
 	}
