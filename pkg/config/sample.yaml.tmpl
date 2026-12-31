@@ -99,15 +99,28 @@ tests:
   pvcSpec: rbd
 
 ## Test flows.
-# - Select a flow with "ramenctl test run --flow <name>".
-# - If no flow is selected, the default full flow runs: deploy, protect,
-#   failover, relocate, unprotect, undeploy.
-# - Available steps: deploy, protect, unprotect, undeploy, failover, relocate.
-# - A flow must use a pvcSpec backed by VolSync (e.g. "cephfs" above) to
-#   exercise cross-cluster connectivity; a mirrored pvcSpec (e.g. "rbd")
+# - A flow is a named list of steps. Select one with
+#   "ramenctl test run --flow <name>".
+# - If no flow is selected, the "full" flow runs.
+# - Available steps: deploy, protect, failover, relocate, unprotect, undeploy.
+# - Add your own flows here, for example repeated failover/relocate cycles.
+# - To exercise cross-cluster connectivity, the test must use a pvcSpec backed
+#   by VolSync (e.g. "cephfs" above). A mirrored pvcSpec (e.g. "rbd")
 #   replicates at the storage layer and never touches cross-cluster
-#   networking, so a flow testing connectivity will pass even if it is
-#   broken.
+#   networking, so it passes even when connectivity is broken.
 flows:
-- name: connectivity # name not final, see RHSTOR-7312
+# Everything. This is the default.
+- name: full
+  steps: [deploy, protect, failover, relocate, unprotect, undeploy]
+
+# Deploy an application and protect it, then clean up. Protection needs
+# storage, replication and cross-cluster connectivity, so this is a quick way
+# to check that a DR setup works. A failure does not tell you which of the
+# three is broken - see the gathered data for that.
+- name: protection
   steps: [deploy, protect, unprotect, undeploy]
+
+# Deploy an application and remove it. The fastest check: if this fails,
+# storage is broken.
+- name: storage
+  steps: [deploy, undeploy]

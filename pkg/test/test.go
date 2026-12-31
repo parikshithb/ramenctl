@@ -152,7 +152,8 @@ func (t *Test) RunStep(name string) bool {
 	case e2econfig.StepRelocate:
 		return t.Relocate()
 	default:
-		panic(fmt.Sprintf("unknown step %q", name))
+		t.startStep(name)
+		return t.failStep(fmt.Errorf("unknown step %q (valid steps: %q)", name, e2econfig.Steps))
 	}
 }
 

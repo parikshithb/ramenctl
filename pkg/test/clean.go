@@ -21,10 +21,8 @@ func Clean(opts command.Options) error {
 	}
 	defer cmd.Close()
 
-	test, err := newCommand(cmd, cfg, testing.Backend{}, "")
-	if err != nil {
-		return console.Failed(err)
-	}
+	// Cleaning purges all resources regardless of the flow that created them.
+	test := newCommand(cmd, cfg, testing.Backend{}, defaultFlow)
 	if err := test.Clean(); err != nil {
 		return console.Failed(err)
 	}

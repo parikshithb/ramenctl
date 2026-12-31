@@ -570,11 +570,7 @@ func testCommand(t *testing.T, name string, backend rtesting.Testing) *Command {
 	t.Cleanup(func() {
 		cmd.Close()
 	})
-	c, err := newCommand(cmd, testConfig, backend, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return c
+	return newCommand(cmd, testConfig, backend, defaultFlow)
 }
 
 func checkReport(t *testing.T, r *Report, status report.Status, summary report.Summary) {
@@ -650,4 +646,65 @@ func totalDuration(steps []*report.Step) float64 {
 		total += step.Duration
 	}
 	return total
+}
+
+func TestResolveFlowDefault(t *testing.T) {
+	flow, err := resolveFlow(testConfig, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !flow.Equal(defaultFlow) {
+		t.Fatalf("expected default flow, got %+v", flow)
+	}
+}
+
+func TestResolveFlowConfigured(t *testing.T) {
+	protection := e2econfig.Flow{
+		Name: "protection",
+		Steps: []string{
+			e2econfig.StepDeploy,
+			e2econfig.StepProtect,
+			e2econfig.StepUnprotect,
+			e2econfig.StepUndeploy,
+		},
+	}
+	cfg := &e2econfig.Config{Flows: []e2econfig.Flow{protection}}
+
+	flow, err := resolveFlow(cfg, "protection")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !flow.Equal(protection) {
+		t.Fatalf("expected %+v, got %+v", protection, flow)
+	}
+}
+
+func TestResolveFlowUnknown(t *testing.T) {
+	cfg := &e2econfig.Config{
+		Flows: []e2econfig.Flow{{Name: "protection", Steps: []string{e2econfig.StepDeploy}}},
+	}
+
+	_, err := resolveFlow(cfg, "no-such-flow")
+	if err == nil {
+		t.Fatal("unknown flow did not fail")
+	}
+
+	if !strings.Contains(err.Error(), "protection") {
+		t.Errorf("error does not list available flows: %s", err)
+	}
+}
+
+func TestRunStepUnknown(t *testing.T) {
+	cmd := testCommand(t, testRun, &helpers.TestingMock{})
+	test := cmd.tests[0]
+
+	if test.RunStep("no-such-step") {
+		t.Fatal("unknown step did not fail")
+	}
+
+	if test.Status != report.Failed {
+		t.Errorf("expected failed test, got %q", test.Status)
+	}
 }

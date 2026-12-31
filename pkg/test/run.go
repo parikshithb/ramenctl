@@ -23,16 +23,18 @@ func Run(opts RunOptions) error {
 		return console.Failed(err)
 	}
 
+	flow, err := resolveFlow(cfg, opts.Flow)
+	if err != nil {
+		return console.Failed(err)
+	}
+
 	cmd, err := command.New("test-run", cfg.Clusters, opts.Options)
 	if err != nil {
 		return console.Failed(err)
 	}
 	defer cmd.Close()
 
-	test, err := newCommand(cmd, cfg, testing.Backend{}, opts.Flow)
-	if err != nil {
-		return console.Failed(err)
-	}
+	test := newCommand(cmd, cfg, testing.Backend{}, flow)
 	if err := test.Run(); err != nil {
 		return console.Failed(err)
 	}

@@ -75,16 +75,10 @@ type flowFunc func(t *Test)
 
 // defaultFlow runs the full deploy/protect/failover/relocate/unprotect/undeploy sequence, used when
 // no flow name was specified on the command line.
+// defaultFlow runs every step, preserving the behavior of "test run" without --flow.
 var defaultFlow = e2econfig.Flow{
-	Name: "full",
-	Steps: []string{
-		e2econfig.StepDeploy,
-		e2econfig.StepProtect,
-		e2econfig.StepFailover,
-		e2econfig.StepRelocate,
-		e2econfig.StepUnprotect,
-		e2econfig.StepUndeploy,
-	},
+	Name:  "full",
+	Steps: e2econfig.Steps,
 }
 
 // resolveFlow returns the named flow from the config, or defaultFlow if name is empty.
@@ -134,13 +128,8 @@ func newCommand(
 	cmd *command.Command,
 	cfg *e2econfig.Config,
 	backend testing.Testing,
-	flowName string,
-) (*Command, error) {
-	flow, err := resolveFlow(cfg, flowName)
-	if err != nil {
-		return nil, err
-	}
-
+	flow e2econfig.Flow,
+) *Command {
 	testCmd := &Command{
 		command:   cmd,
 		config:    cfg,
@@ -157,7 +146,7 @@ func newCommand(
 		testCmd.tests = append(testCmd.tests, test)
 	}
 
-	return testCmd, nil
+	return testCmd
 }
 
 // Run a test flow and return an error if one or more tests failed. When completed you need to call
